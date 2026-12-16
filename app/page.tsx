@@ -1,69 +1,47 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import Header from "@/components/Header";
+import Hero from "@/components/Hero";
+import Marquee from "@/components/Marquee";
+import SprayScene from "@/components/SprayScene";
+import SmoothScroll from "@/components/SmoothScroll";
+import Preloader from "@/components/Preloader";
+import Cursor from "@/components/Cursor";
+import Motion from "@/components/Motion";
+import { Areas, Contact, Faq, FloatingActions, Footer, Services, Why } from "@/components/Sections";
+import { BRAND, MARQUEE } from "@/lib/content";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "HomeAndConstructionBusiness",
+  name: BRAND.full,
+  url: BRAND.url,
+  telephone: BRAND.landline,
+  email: BRAND.email,
+  address: { "@type": "PostalAddress", streetAddress: "R341, Room 1, Wasl Building, Karama", addressLocality: "Dubai", addressCountry: "AE" },
+  areaServed: ["Dubai", "Sharjah"],
+  description: "Pest control and cleaning services for homes and businesses in Dubai and Sharjah, UAE.",
+};
 
 export default function Home() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <>
+      <Preloader />
+      <SmoothScroll />
+      <Cursor />
+      <Header />
+      <main>
+        <Hero />
+        <Marquee items={MARQUEE} className="strip" />
+        <SprayScene />
+        <Services />
+        <Why />
+        <Areas />
+        <Faq />
+        <Contact />
       </main>
-    </div>
+      <Footer />
+      <FloatingActions />
+      <Motion />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+    </>
   );
 }
