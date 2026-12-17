@@ -176,9 +176,11 @@ export default function PestCarousel() {
       // ---- spotlight + read-along + auto-advance ---------------------------------
       const dts = Math.min(dtMs, 1000) / 1000;
       const still = !S.busy && !S.dragging && !reduce;
-      if (still !== S.focus) {
-        S.focus = still;
-        (sec ?? el).classList.toggle("focus", still);
+      // the spotlight stays on while the ring turns by itself, so nothing re-flows mid-rotation
+      const spot = !S.dragging && !reduce;
+      if (spot !== S.focus) {
+        S.focus = spot;
+        (sec ?? el).classList.toggle("focus", spot);
       }
       const held = S.hover || S.down;
       if (still && !held) S.rt += dts;
