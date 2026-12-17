@@ -72,7 +72,7 @@ export default function SprayScene() {
       return;
     }
 
-    const S = { p: 0, sp: 0, t: 0, sf: 0, visible: false, beat: -1, phi: 38, lastX: 0, lastY: 0, alive: 0, act: -1, rs: 0, wi: -2 };
+    const S = { p: 0, sp: 0, t: 0, sf: 0, visible: false, beat: -1, phi: 38, lastX: 0, lastY: 0, alive: 0, act: -1, rs: 0, wi: -2, pPrev: 0, lastMove: performance.now(), done: false, doneAt: 0, auto: false, pinned: false, tw: null as gsap.core.Tween | null };
     const mist = softSprite();
     const pool: Particle[] = Array.from({ length: 380 }, () => ({
       on: false, kind: 1, x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, age: 0, life: 1, s0: 1, s1: 1, a: 1, seed: 0,
@@ -189,7 +189,10 @@ export default function SprayScene() {
       pin: true,
       anticipatePin: 1,
       onUpdate: (self) => (S.p = self.progress),
-      onToggle: (self) => document.documentElement.classList.toggle("in-scene", self.isActive),
+      onToggle: (self) => {
+        S.pinned = self.isActive;
+        document.documentElement.classList.toggle("in-scene", self.isActive);
+      },
     });
     const vis = ScrollTrigger.create({
       trigger: sec,
@@ -197,6 +200,38 @@ export default function SprayScene() {
       end: "+=640%",
       onToggle: (self) => (S.visible = self.isActive),
     });
+
+    // ---- hands-free mode: after reading, glide to the next step unless the user scrolls ----
+    const REST = 0.3; // point inside a cycle where the roach stands and the card is fully shown
+    const nextTarget = (p: number) => {
+      for (let j = 0; j < N; j++) {
+        const r = INTRO + CYC * (j + REST);
+        if (r > p + 0.02) return r;
+      }
+      const f = FIN + 0.06;
+      return f > p + 0.01 ? f : null;
+    };
+    const startAuto = () => {
+      const target = nextTarget(S.p);
+      if (target == null) return;
+      const y0 = window.scrollY;
+      const y1 = pin.start + (pin.end - pin.start) * target;
+      const proxy = { y: y0 };
+      S.auto = true;
+      S.tw = gsap.to(proxy, {
+        y: y1,
+        duration: clamp((Math.abs(y1 - y0) / G.H) * 5.2, 2.4, 7),
+        ease: "power2.inOut",
+        onUpdate: () => window.scrollTo(0, proxy.y),
+        onComplete: () => { S.auto = false; S.lastMove = performance.now(); },
+      });
+    };
+    const userTouch = () => {
+      S.lastMove = performance.now();
+      if (S.auto) { S.tw?.kill(); S.auto = false; }
+    };
+    const evs = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+    evs.forEach((e) => window.addEventListener(e, userTouch, { passive: true }));
 
     const tick = (_t: number, dtMs: number) => {
       if (!S.visible) return;
@@ -277,19 +312,29 @@ export default function SprayScene() {
         if (a > 0.5) act = N;
       }
 
-      // read-along: words light up one by one while a panel is on screen
+      // read-along: the text stays hidden until its word is spoken, one word at a time
+      const now = performance.now();
+      if (Math.abs(S.p - S.pPrev) > 1e-6) { S.lastMove = now; S.pPrev = S.p; }
       if (act !== S.act) {
         words.current[S.act]?.forEach((w) => w && (w.className = "w"));
-        S.act = act; S.rs = S.t; S.wi = -2;
+        S.act = act; S.rs = 0; S.wi = -2; S.done = false;
       }
+      let reading = false;
       if (act >= 0) {
         const ws = words.current[act] ?? [];
-        const idx = Math.min(ws.length, Math.floor((S.t - S.rs - 0.35) / 0.17));
-        if (idx !== S.wi) {
-          S.wi = idx;
-          ws.forEach((w, j) => w && (w.className = j < idx ? "w read" : j === idx ? "w now" : "w"));
-        }
+        if (!S.rs && !S.auto && now - S.lastMove > 500) S.rs = now; // begin once the scene has settled
+        if (S.rs) {
+          const idx = Math.min(ws.length, Math.floor((now - S.rs - 350) / 330));
+          if (idx !== S.wi) {
+            S.wi = idx;
+            ws.forEach((w, j) => w && (w.className = j < idx ? "w read" : j === idx ? "w now" : "w"));
+          }
+          if (idx >= ws.length && !S.done) { S.done = true; S.doneAt = now; }
+          reading = !S.done;
+        } else reading = true; // about to start
       }
+      const idleFrom = Math.max(S.lastMove, S.done ? S.doneAt : 0);
+      if (S.pinned && !S.auto && !reading && !(act === N && S.done) && now - idleFrom > 2000) startAuto();
 
       // ---- spray particles ----------------------------------------------------------
       const ang = Math.atan2(Math.sin(S.phi / DEG), -Math.cos(S.phi / DEG));
@@ -377,6 +422,8 @@ export default function SprayScene() {
 
     return () => {
       gsap.ticker.remove(tick);
+      evs.forEach((e) => window.removeEventListener(e, userTouch));
+      S.tw?.kill();
       ro.disconnect();
       pin.kill();
       vis.kill();
