@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { SERVICES, waLink } from "@/lib/content";
@@ -8,8 +8,11 @@ import { ArrowIcon } from "./Icons";
 const ITEMS = SERVICES.filter((s) => s.img);
 const N = ITEMS.length;
 const STEP = 360 / N;
-const DELAY = 3.5; // seconds between automatic turns
+const WORD = 0.33; // seconds per word while the description is read out
+const LEAD = 0.35; // pause before the first word
+const HOLD = 2; // seconds the finished text stays before the ring turns on
 const wrap180 = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
 export default function PestCarousel() {
@@ -24,8 +27,10 @@ export default function PestCarousel() {
   useEffect(() => {
     const el = root.current!;
     const rg = ring.current!;
+    const sec = el.closest<HTMLElement>(".services");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    if (reduce) el.classList.add("rm");
     const rot = { v: 0 };
     const S = {
       visible: false,
@@ -33,7 +38,9 @@ export default function PestCarousel() {
       down: false,
       dragging: false,
       busy: false, // a tween is turning the ring
-      elapsed: 0,
+      rt: 0, // seconds spent on the current slide (reading + holding)
+      wi: -2,
+      focus: false,
       idx: 0,
       lastY: window.scrollY,
       snapT: 0 as unknown as ReturnType<typeof setTimeout>,
@@ -52,10 +59,10 @@ export default function PestCarousel() {
         ease,
         onComplete: () => {
           S.busy = false;
-          S.elapsed = 0;
+          S.rt = 0; S.wi = -2;
         },
       });
-      S.elapsed = 0;
+      S.rt = 0; S.wi = -2;
     };
     api.current = {
       goTo: (i) => turnTo(i),
@@ -116,12 +123,12 @@ export default function PestCarousel() {
         S.dragging = false;
         const target = Math.round((rot.v + vel * 5) / STEP) * STEP;
         S.busy = true;
-        gsap.to(rot, { v: target, duration: 1.1, ease: "power3.out", onComplete: () => { S.busy = false; S.elapsed = 0; } });
+        gsap.to(rot, { v: target, duration: 1.1, ease: "power3.out", onComplete: () => { S.busy = false; S.rt = 0; S.wi = -2; } });
       }
-      S.elapsed = 0;
+      S.rt = 0;
     };
     const enter = () => (S.hover = true);
-    const leave = () => { S.hover = false; S.elapsed = 0; };
+    const leave = () => { S.hover = false; };
     stage.addEventListener("pointerdown", down);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -138,11 +145,11 @@ export default function PestCarousel() {
       gsap.killTweensOf(rot);
       S.busy = true;
       rot.v -= dy * 0.11;
-      S.elapsed = 0;
+      S.rt = 0; S.wi = -2;
       clearTimeout(S.snapT);
       S.snapT = setTimeout(() => {
         const t = Math.round(rot.v / STEP) * STEP;
-        gsap.to(rot, { v: t, duration: 0.9, ease: "power3.out", onComplete: () => { S.busy = false; S.elapsed = 0; } });
+        gsap.to(rot, { v: t, duration: 0.9, ease: "power3.out", onComplete: () => { S.busy = false; S.rt = 0; S.wi = -2; } });
       }, 380);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -166,20 +173,36 @@ export default function PestCarousel() {
         setActive(idx);
       }
 
-      // auto-advance
-      const paused = S.hover || S.down || S.dragging || S.busy || reduce;
-      if (!paused) {
-        S.elapsed += Math.min(dtMs, 1000) / 1000;
-        if (S.elapsed >= DELAY) turnTo(Math.round(-rot.v / STEP) + 1);
+      // ---- spotlight + read-along + auto-advance ---------------------------------
+      const dts = Math.min(dtMs, 1000) / 1000;
+      const still = !S.busy && !S.dragging && !reduce;
+      if (still !== S.focus) {
+        S.focus = still;
+        (sec ?? el).classList.toggle("focus", still);
       }
-      const dot = dots.current[idx];
-      if (dot) dot.style.setProperty("--p", paused ? (dot.dataset.p ?? "0") : String(Math.min(1, S.elapsed / DELAY)));
-      if (dot && !paused) dot.dataset.p = String(Math.min(1, S.elapsed / DELAY));
+      const held = S.hover || S.down;
+      if (still && !held) S.rt += dts;
+
+      const info = el.querySelector<HTMLElement>(".pest-info-in");
+      if (info && info.dataset.i === String(idx)) {
+        const ws = info.querySelectorAll<HTMLElement>(".w");
+        const n = ws.length;
+        const wi = Math.min(n, Math.floor((S.rt - LEAD) / WORD));
+        if (wi !== S.wi && still) {
+          S.wi = wi;
+          ws.forEach((w, j) => (w.className = j < wi ? "w read" : j === wi ? "w now" : "w"));
+        }
+        const total = LEAD + n * WORD + HOLD;
+        const dot = dots.current[idx];
+        if (dot) dot.style.setProperty("--p", String(clamp(S.rt / total)));
+        if (still && !held && S.rt >= total) turnTo(Math.round(-rot.v / STEP) + 1);
+      }
     };
     gsap.ticker.add(tick);
 
     return () => {
       gsap.ticker.remove(tick);
+      sec?.classList.remove("focus");
       gsap.killTweensOf(rot);
       clearTimeout(S.snapT);
       io.disconnect();
@@ -234,9 +257,15 @@ export default function PestCarousel() {
       </div>
 
       <div className="pest-info" aria-live="polite">
-        <div className="pest-info-in" key={cur.n}>
+        <div className="pest-info-in" key={cur.n} data-i={active}>
           <h3>{cur.n}</h3>
-          <p>{cur.d}</p>
+          <p>
+            {cur.d.split(" ").map((w, j) => (
+              <Fragment key={j}>
+                <span className="w">{w}</span>{" "}
+              </Fragment>
+            ))}
+          </p>
           <a className="btn btn-green" href={waLink(`Hello Evergreen, I need help with: ${cur.n}.`)} target="_blank" rel="noopener" data-magnetic>
             Book {cur.n} <ArrowIcon />
           </a>

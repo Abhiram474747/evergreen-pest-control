@@ -287,11 +287,24 @@ html[data-ready] .hero-cta { animation-delay: 1s; }
 .pest-arrow.next { right: max(10px, 3vw); }
 .pest-arrow.prev svg { transform: rotate(-135deg); }
 .pest-arrow.next svg { transform: rotate(45deg); }
-.pest-info { position: relative; z-index: 1; text-align: center; min-height: 210px; margin-top: 10px; padding: 0 24px; }
+.pest-info { position: relative; z-index: 1; text-align: center; min-height: 270px; margin-top: 10px; padding: 0 24px; }
 .pest-info-in { animation: infade 0.7s var(--ease) both; display: grid; justify-items: center; gap: 14px; }
 @keyframes infade { from { opacity: 0; transform: translateY(16px); } }
 .pest-info h3 { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 4vw, 3.4rem); letter-spacing: -0.035em; line-height: 1; }
-.pest-info p { max-width: 50ch; color: var(--muted); font-size: 1.1rem; }
+.pest-info p { max-width: 36ch; color: var(--ink); font-size: clamp(1.35rem, 2vw, 1.8rem); line-height: 1.5; font-weight: 500; }
+.pest-info .w { display: inline-block; opacity: 0; border-radius: 8px; padding: 0 4px; margin: 0 -4px; transition: opacity 0.3s, background-color 0.4s, transform 0.4s var(--ease); }
+.pest-info .w.read { opacity: 1; }
+.pest-info .w.now { opacity: 1; background-color: rgba(59, 217, 128, 0.6); transform: translateY(-2px) scale(1.08); }
+.rm .pest-info .w { opacity: 1; }
+/* spotlight: while a slide is being read, everything else softens and blurs */
+.services .sec-head, .services .chips, .pest-hint, .pest-word, .pest-arrow { transition: filter 0.7s var(--ease), opacity 0.7s var(--ease); }
+.services.focus .sec-head, .services.focus .chips, .services.focus .pest-hint, .services.focus .pest-word { filter: blur(7px); opacity: 0.35; }
+.pest-card { transition: opacity 0.7s var(--ease), scale 0.9s var(--ease), translate 0.9s var(--ease); }
+.pc-img, .pc-t { transition: filter 0.7s var(--ease); }
+.services.focus .pest-card:not(.on) { opacity: 0.5; }
+.services.focus .pest-card:not(.on) .pc-img, .services.focus .pest-card:not(.on) .pc-t { filter: blur(7px); }
+.services.focus .pest-card.on { scale: 1.1; translate: 0 -8px 70px; }
+.services.focus .pest-card.on::before { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 0 4px rgba(59, 217, 128, 0.85); }
 .pest-dots { display: flex; justify-content: center; gap: 8px; margin-top: 18px; }
 .pest-dots button { position: relative; overflow: hidden; width: 24px; height: 6px; padding: 0; border: 0; border-radius: 6px; background: rgba(6, 33, 15, 0.15); transition: width 0.5s var(--ease), background 0.3s; }
 .pest-dots button:hover { background: rgba(15, 138, 69, 0.4); }
@@ -305,7 +318,7 @@ html[data-ready] .hero-cta { animation-delay: 1s; }
   .pest { --cw: clamp(190px, 56vw, 250px); }
   .pest-stage { perspective: 1300px; }
   .pest-arrow { width: 46px; height: 46px; margin-top: -23px; }
-  .pest-info { min-height: 230px; }
+  .pest-info { min-height: 300px; }
 }
 
 /* why */
