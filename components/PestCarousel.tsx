@@ -9,7 +9,7 @@ const ITEMS = SERVICES.filter((s) => s.img);
 const N = ITEMS.length;
 const STEP = 360 / N;
 const WORD = 0.16; // seconds per word while the description is read out
-const LEAD = 0.15; // pause before the first word
+const LEAD = 0.1; // pause before the first word
 const HOLD = 0.7; // seconds the finished text stays before the ring turns on
 const wrap180 = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -59,10 +59,8 @@ export default function PestCarousel() {
         ease,
         onComplete: () => {
           S.busy = false;
-          S.rt = 0; S.wi = -2;
         },
       });
-      S.rt = 0; S.wi = -2;
     };
     api.current = {
       goTo: (i) => turnTo(i),
@@ -123,7 +121,7 @@ export default function PestCarousel() {
         S.dragging = false;
         const target = Math.round((rot.v + vel * 5) / STEP) * STEP;
         S.busy = true;
-        gsap.to(rot, { v: target, duration: 1.1, ease: "power3.out", onComplete: () => { S.busy = false; S.rt = 0; S.wi = -2; } });
+        gsap.to(rot, { v: target, duration: 1.1, ease: "power3.out", onComplete: () => { S.busy = false; } });
       }
       S.rt = 0;
     };
@@ -149,7 +147,7 @@ export default function PestCarousel() {
       clearTimeout(S.snapT);
       S.snapT = setTimeout(() => {
         const t = Math.round(rot.v / STEP) * STEP;
-        gsap.to(rot, { v: t, duration: 0.9, ease: "power3.out", onComplete: () => { S.busy = false; S.rt = 0; S.wi = -2; } });
+        gsap.to(rot, { v: t, duration: 0.9, ease: "power3.out", onComplete: () => { S.busy = false; } });
       }, 380);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -170,6 +168,7 @@ export default function PestCarousel() {
       const idx = mod(nearest(rot.v), N);
       if (idx !== S.idx) {
         S.idx = idx;
+        S.rt = 0; S.wi = -2; // start reading the moment the new card becomes the active one
         setActive(idx);
       }
 
@@ -182,15 +181,16 @@ export default function PestCarousel() {
         S.focus = spot;
         (sec ?? el).classList.toggle("focus", spot);
       }
-      const held = S.hover || S.down;
-      if (still && !held) S.rt += dts;
+      const held = S.down; // only press-and-hold pauses; a resting mouse pointer must not stall the show
+      const live = !S.dragging && !reduce;
+      if (live && !held) S.rt += dts;
 
       const info = el.querySelector<HTMLElement>(".pest-info-in");
       if (info && info.dataset.i === String(idx)) {
         const ws = info.querySelectorAll<HTMLElement>(".w");
         const n = ws.length;
         const wi = Math.min(n, Math.floor((S.rt - LEAD) / WORD));
-        if (wi !== S.wi && still) {
+        if (wi !== S.wi && live) {
           S.wi = wi;
           ws.forEach((w, j) => (w.className = j < wi ? "w read" : j === wi ? "w now" : "w"));
         }
