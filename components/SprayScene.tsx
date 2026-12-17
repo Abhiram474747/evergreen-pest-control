@@ -220,7 +220,7 @@ export default function SprayScene() {
       S.auto = true;
       S.tw = gsap.to(proxy, {
         y: y1,
-        duration: clamp((Math.abs(y1 - y0) / G.H) * 3.6, 1.7, 5),
+        duration: clamp((Math.abs(y1 - y0) / G.H) * 2.4, 1.2, 3.4),
         ease: "power2.inOut",
         onUpdate: () => window.scrollTo(0, proxy.y),
         onComplete: () => { S.auto = false; S.lastMove = performance.now(); },
@@ -322,9 +322,9 @@ export default function SprayScene() {
       let reading = false;
       if (act >= 0) {
         const ws = words.current[act] ?? [];
-        if (!S.rs && !S.auto && now - S.lastMove > 300) S.rs = now; // begin once the scene has settled
+        if (!S.rs && !S.auto && now - S.lastMove > 200) S.rs = now; // begin once the scene has settled
         if (S.rs) {
-          const idx = Math.min(ws.length, Math.floor((now - S.rs - 250) / 240));
+          const idx = Math.min(ws.length, Math.floor((now - S.rs - 150) / 160));
           if (idx !== S.wi) {
             S.wi = idx;
             ws.forEach((w, j) => w && (w.className = j < idx ? "w read" : j === idx ? "w now" : "w"));
@@ -334,7 +334,7 @@ export default function SprayScene() {
         } else reading = true; // about to start
       }
       const idleFrom = Math.max(S.lastMove, S.done ? S.doneAt : 0);
-      if (S.pinned && !S.auto && !reading && !(act === N && S.done) && now - idleFrom > 1200) startAuto();
+      if (S.pinned && !S.auto && !reading && !(act === N && S.done) && now - idleFrom > 700) startAuto();
 
       // ---- spray particles ----------------------------------------------------------
       const ang = Math.atan2(Math.sin(S.phi / DEG), -Math.cos(S.phi / DEG));
