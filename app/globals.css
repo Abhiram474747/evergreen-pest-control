@@ -189,11 +189,11 @@ html[data-ready] .hero-cta { animation-delay: 0.667s; }
 .strip { background: var(--g-500); color: var(--ink); padding: 20px 0; font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: clamp(1.2rem, 2.4vw, 2rem); letter-spacing: -0.01em; }
 
 /* ───────── spray scene ───────── */
-.scene { position: relative; height: 100vh; height: 100svh; background: #6fd49b; color: var(--ink); }
+.scene { position: relative; height: 100vh; height: 100svh; background: #eef4f0; color: var(--ink); }
 .stage { position: relative; height: 100%; overflow: hidden; isolation: isolate; }
-.stage-bg { position: absolute; inset: 0; z-index: -2; background: radial-gradient(55% 50% at 40% 62%, rgba(255, 255, 255, 0.5), transparent 70%), radial-gradient(60% 45% at 85% 5%, rgba(255, 255, 255, 0.4), transparent 70%), linear-gradient(180deg, #a3ecc1 0%, #5ccb8b 100%); }
-.stage-bg::after { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.16) 1px, transparent 1px); background-size: 96px 96px; mask-image: radial-gradient(70% 70% at 45% 60%, #000, transparent); -webkit-mask-image: radial-gradient(70% 70% at 45% 60%, #000, transparent); }
-.spot { position: absolute; z-index: 0; opacity: 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.6), transparent); will-change: opacity; }
+.stage-bg { position: absolute; inset: 0; z-index: -2; background: radial-gradient(55% 50% at 40% 62%, rgba(59, 217, 128, 0.16), transparent 70%), radial-gradient(60% 45% at 85% 5%, rgba(59, 217, 128, 0.12), transparent 70%), linear-gradient(180deg, #f8fbf8 0%, #e7efe9 100%); }
+.stage-bg::after { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(19, 122, 66, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(19, 122, 66, 0.07) 1px, transparent 1px); background-size: 96px 96px; mask-image: radial-gradient(70% 70% at 45% 60%, #000, transparent); -webkit-mask-image: radial-gradient(70% 70% at 45% 60%, #000, transparent); }
+.spot { position: absolute; z-index: 0; opacity: 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(59, 217, 128, 0.22), transparent); will-change: opacity; }
 .spray-canvas { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .roach { position: absolute; left: 0; top: 0; z-index: 2; opacity: 0; will-change: transform, opacity; }
 .r-flip { position: absolute; inset: 0; will-change: transform; }
@@ -214,7 +214,7 @@ html[data-ready] .hero-cta { animation-delay: 0.667s; }
 .beats li:last-child::after { display: none; }
 .beats li.on { color: var(--ink); }
 .panels { position: absolute; z-index: 6; left: 5vw; top: 0; bottom: 0; width: min(31vw, 520px); display: grid; align-content: center; }
-.panel { grid-area: 1 / 1; opacity: 0; will-change: transform, opacity; position: relative; padding: 30px 32px 32px; border-radius: 30px; background: rgba(255, 255, 255, 0.74); border: 1px solid rgba(255, 255, 255, 0.85); box-shadow: 0 30px 60px -30px rgba(8, 70, 35, 0.45); }
+.panel { grid-area: 1 / 1; opacity: 0; will-change: transform, opacity; position: relative; padding: 30px 32px 32px; border-radius: 30px; background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(19, 122, 66, 0.14); box-shadow: 0 30px 60px -34px rgba(8, 70, 35, 0.4); }
 .panel-n { display: block; font-family: var(--font-display); font-weight: 800; font-size: clamp(3.6rem, 6.4vw, 6rem); line-height: 0.85; color: transparent; -webkit-text-stroke: 1.5px rgba(26, 157, 85, 0.7); letter-spacing: -0.05em; margin-bottom: 14px; }
 .panel h3 { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.24em; text-transform: uppercase; color: var(--g-700); margin-bottom: 12px; }
 .panel h4 { font-family: var(--font-display); font-size: clamp(1.6rem, 2.4vw, 2.3rem); line-height: 1.05; letter-spacing: -0.03em; font-weight: 800; margin-bottom: 14px; }

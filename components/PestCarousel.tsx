@@ -38,6 +38,7 @@ export default function PestCarousel() {
       down: false,
       dragging: false,
       busy: false, // a tween is turning the ring
+      inView: false,
       rt: 0, // seconds spent on the current slide (reading + holding)
       wi: -2,
       focus: false,
@@ -81,6 +82,9 @@ export default function PestCarousel() {
       { threshold: 0.25 },
     );
     io.observe(el);
+    // the spotlight (and the reading) only runs while the carousel sits in the middle of the screen
+    const io2 = new IntersectionObserver(([e]) => { S.inView = e.isIntersecting; }, { rootMargin: "-18% 0px -18% 0px", threshold: 0 });
+    io2.observe(el.querySelector(".pest-stage")!);
 
     // ---- pointer: hover / hold / drag ----------------------------------------
     let lastX = 0;
@@ -176,13 +180,13 @@ export default function PestCarousel() {
       const dts = Math.min(dtMs, 1000) / 1000;
       const still = !S.busy && !S.dragging && !reduce;
       // the spotlight stays on while the ring turns by itself, so nothing re-flows mid-rotation
-      const spot = !S.dragging && !reduce;
+      const spot = !S.dragging && !reduce && S.inView;
       if (spot !== S.focus) {
         S.focus = spot;
         (sec ?? el).classList.toggle("focus", spot);
       }
       const held = S.down; // only press-and-hold pauses; a resting mouse pointer must not stall the show
-      const live = !S.dragging && !reduce;
+      const live = !S.dragging && !reduce && S.inView;
       if (live && !held) S.rt += dts;
 
       const info = el.querySelector<HTMLElement>(".pest-info-in");
@@ -197,7 +201,7 @@ export default function PestCarousel() {
         const total = LEAD + n * WORD + HOLD;
         const dot = dots.current[idx];
         if (dot) dot.style.setProperty("--p", String(clamp(S.rt / total)));
-        if (still && !held && S.rt >= total) turnTo(Math.round(-rot.v / STEP) + 1);
+        if (still && S.inView && !held && S.rt >= total) turnTo(Math.round(-rot.v / STEP) + 1);
       }
     };
     gsap.ticker.add(tick);
@@ -208,6 +212,7 @@ export default function PestCarousel() {
       gsap.killTweensOf(rot);
       clearTimeout(S.snapT);
       io.disconnect();
+      io2.disconnect();
       stage.removeEventListener("pointerdown", down);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);

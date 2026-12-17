@@ -36,9 +36,9 @@ function softSprite() {
   c.width = c.height = 64;
   const g = c.getContext("2d")!;
   const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, "rgba(246,255,250,1)");
-  grd.addColorStop(0.45, "rgba(246,255,250,0.45)");
-  grd.addColorStop(1, "rgba(246,255,250,0)");
+  grd.addColorStop(0, "rgba(120,224,170,0.95)");
+  grd.addColorStop(0.45, "rgba(120,224,170,0.4)");
+  grd.addColorStop(1, "rgba(120,224,170,0)");
   g.fillStyle = grd;
   g.fillRect(0, 0, 64, 64);
   return c;
@@ -318,6 +318,12 @@ export default function SprayScene() {
       if (act !== S.act) {
         words.current[S.act]?.forEach((w) => w && (w.className = "w"));
         S.act = act; S.rs = 0; S.wi = -2; S.done = false;
+        // scrolling fast: don't make the reader wait — show the whole sentence at once
+        if (act >= 0 && !S.auto && Math.abs(S.p - S.sp) > 0.008) {
+          const fw = words.current[act] ?? [];
+          fw.forEach((w) => w && (w.className = "w read"));
+          S.rs = now; S.wi = fw.length; S.done = true; S.doneAt = now;
+        }
       }
       let reading = false;
       if (act >= 0) {
@@ -381,7 +387,7 @@ export default function SprayScene() {
         ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
         ctx.clearRect(0, 0, G.W, G.H);
         ctx.lineCap = "round";
-        ctx.strokeStyle = "#f6fffa";
+        ctx.strokeStyle = "#6fdca2";
         for (const q of pool) {
           if (!q.on) continue;
           q.age += dt;
