@@ -3,6 +3,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { BRAND, NAV } from "@/lib/content";
 import { PhoneIcon } from "./Icons";
+import ThemeToggle from "./ThemeToggle";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
@@ -25,6 +26,7 @@ export default function Header() {
         <a className="btn btn-sm btn-green call" href={`tel:${BRAND.landline}`} data-magnetic>
           <PhoneIcon /> <span>{BRAND.landlineDisplay}</span>
         </a>
+        <ThemeToggle />
         <button className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <i />
           <i />
