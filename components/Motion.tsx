@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 export default function Motion() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
+    gsap.globalTimeline.timeScale(1.5); // every tween (reveals, carousel turns, preloader, cursor…) runs 1.5× faster
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = gsap.context(() => {

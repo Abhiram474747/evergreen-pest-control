@@ -238,13 +238,13 @@ export default function SprayScene() {
       const dt = Math.min(dtMs, 50) / 1000;
       S.t += dt;
       const prev = S.sp;
-      S.sp += (S.p - S.sp) * (1 - Math.exp(-dt * 7));
+      S.sp += (S.p - S.sp) * (1 - Math.exp(-dt * 10.5));
       const p = S.sp;
       const vel = (p - prev) / dt; // forward scroll speed (progress / s)
 
       // the spray only appears while the page is actually being scrolled forward
       const want = vel > 0.006 ? 0.3 + 0.7 * clamp(vel / 0.12) : 0;
-      S.sf += (want - S.sf) * (1 - Math.exp(-dt * (want > S.sf ? 14 : 7)));
+      S.sf += (want - S.sf) * (1 - Math.exp(-dt * (want > S.sf ? 21 : 10.5)));
 
       // ---- which cycle ----
       const inCycle = p >= INTRO && p < FIN;
@@ -285,7 +285,7 @@ export default function SprayScene() {
       const ent = smooth(0, INTRO, p);
       const dxn = rx - G.ax, dyn = ry - G.ay;
       const aim = clamp(Math.atan2(dyn, -dxn) * DEG, 16, G.mobile ? 64 : 58);
-      S.phi += (aim - S.phi) * (1 - Math.exp(-dt * 4));
+      S.phi += (aim - S.phi) * (1 - Math.exp(-dt * 6));
       const shake = Math.sin(S.t * 57) * e;
       bottle.current!.style.opacity = String(clamp(ent * 1.5));
       bottle.current!.style.transform =

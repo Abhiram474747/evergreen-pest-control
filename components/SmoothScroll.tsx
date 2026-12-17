@@ -9,7 +9,7 @@ export default function SmoothScroll() {
     gsap.registerPlugin(ScrollTrigger);
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.9 });
+    const lenis = new Lenis({ lerp: 0.15, wheelMultiplier: 0.9 });
     lenis.on("scroll", ScrollTrigger.update);
     const raf = (t: number) => lenis.raf(t * 1000);
     gsap.ticker.add(raf);
@@ -22,7 +22,7 @@ export default function SmoothScroll() {
       const el = id === "#top" ? 0 : document.querySelector<HTMLElement>(id);
       if (el === null) return;
       e.preventDefault();
-      lenis.scrollTo(el as HTMLElement | number, { duration: 1.6, easing: (x) => 1 - Math.pow(1 - x, 4) });
+      lenis.scrollTo(el as HTMLElement | number, { duration: 1.07, easing: (x) => 1 - Math.pow(1 - x, 4) });
     };
     document.addEventListener("click", onClick);
 
