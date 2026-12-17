@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -58,6 +58,7 @@ export default function SprayScene() {
   const wipe = useRef<HTMLDivElement>(null);
   const panels = useRef<(HTMLDivElement | null)[]>([]);
   const dots = useRef<(HTMLLIElement | null)[]>([]);
+  const words = useRef<(HTMLSpanElement | null)[][]>([]);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -71,7 +72,7 @@ export default function SprayScene() {
       return;
     }
 
-    const S = { p: 0, sp: 0, t: 0, sf: 0, visible: false, beat: -1, phi: 38, lastX: 0, lastY: 0, alive: 0 };
+    const S = { p: 0, sp: 0, t: 0, sf: 0, visible: false, beat: -1, phi: 38, lastX: 0, lastY: 0, alive: 0, act: -1, rs: 0, wi: -2 };
     const mist = softSprite();
     const pool: Particle[] = Array.from({ length: 380 }, () => ({
       on: false, kind: 1, x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, age: 0, life: 1, s0: 1, s1: 1, a: 1, seed: 0,
@@ -256,6 +257,7 @@ export default function SprayScene() {
         `translate3d(${(1 - ent) * G.W * 0.14 + shake * 0.8}px,${(1 - ent) * 30 + shake * 0.6}px,0) rotate(${-S.phi + 1.6 * e}deg) scale(${1 - 0.02 * e})`;
 
       // ---- panels ----
+      let act = -1;
       STEPS.forEach((_, i) => {
         const el = panels.current[i];
         if (!el) return;
@@ -264,6 +266,7 @@ export default function SprayScene() {
         el.style.opacity = String(a);
         el.style.transform = `translate3d(0,${(1 - smooth(0.04, 0.16, lt)) * 34 - smooth(0.86, 0.98, lt) * 22}px,0)`;
         el.style.pointerEvents = a > 0.5 ? "auto" : "none";
+        if (a > 0.5) act = i;
       });
       const fp = panels.current[N];
       if (fp) {
@@ -271,6 +274,21 @@ export default function SprayScene() {
         fp.style.opacity = String(a);
         fp.style.transform = `translate3d(0,${(1 - smooth(FIN + 0.005, FIN + 0.05, p)) * 34}px,0)`;
         fp.style.pointerEvents = a > 0.5 ? "auto" : "none";
+        if (a > 0.5) act = N;
+      }
+
+      // read-along: words light up one by one while a panel is on screen
+      if (act !== S.act) {
+        words.current[S.act]?.forEach((w) => w && (w.className = "w"));
+        S.act = act; S.rs = S.t; S.wi = -2;
+      }
+      if (act >= 0) {
+        const ws = words.current[act] ?? [];
+        const idx = Math.min(ws.length, Math.floor((S.t - S.rs - 0.35) / 0.17));
+        if (idx !== S.wi) {
+          S.wi = idx;
+          ws.forEach((w, j) => w && (w.className = j < idx ? "w read" : j === idx ? "w now" : "w"));
+        }
       }
 
       // ---- spray particles ----------------------------------------------------------
@@ -408,7 +426,13 @@ export default function SprayScene() {
               <span className="panel-n">{i === STEPS.length ? "✓" : String(i + 1).padStart(2, "0")}</span>
               <h3>{s.k}</h3>
               <h4>{s.t}</h4>
-              <p>{s.d}</p>
+              <p>
+                {s.d.split(" ").map((w, j) => (
+                  <Fragment key={j}>
+                    <span className="w" ref={(el) => { (words.current[i] ||= [])[j] = el; }}>{w}</span>{" "}
+                  </Fragment>
+                ))}
+              </p>
             </div>
           ))}
         </div>
