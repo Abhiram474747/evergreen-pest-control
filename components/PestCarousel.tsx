@@ -8,9 +8,9 @@ import { ArrowIcon } from "./Icons";
 const ITEMS = SERVICES.filter((s) => s.img);
 const N = ITEMS.length;
 const STEP = 360 / N;
-const WORD = 0.33; // seconds per word while the description is read out
-const LEAD = 0.35; // pause before the first word
-const HOLD = 2; // seconds the finished text stays before the ring turns on
+const WORD = 0.24; // seconds per word while the description is read out
+const LEAD = 0.25; // pause before the first word
+const HOLD = 1.2; // seconds the finished text stays before the ring turns on
 const wrap180 = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -47,7 +47,7 @@ export default function PestCarousel() {
     };
 
     const nearest = (v: number) => Math.round(-v / STEP);
-    const turnTo = (index: number, dur = 1.25, ease = "power3.inOut") => {
+    const turnTo = (index: number, dur = 0.95, ease = "power3.inOut") => {
       gsap.killTweensOf(rot);
       S.busy = true;
       // go the short way round
