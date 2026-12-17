@@ -587,10 +587,10 @@ html[data-theme="dark"] .pest-info { background: rgba(9, 28, 18, 0.88); box-shad
 
 /* ───────── hero background video ───────── */
 .hero-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 65% 50%; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
-.hero-video.on { opacity: 0.85; }
+.hero-video.on { opacity: 0.65; }
 /* keeps the headline, header and buttons crisp: strong on the text side, lighter on the right */
 .hero-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(244, 255, 248, 0.9) 0%, rgba(244, 255, 248, 0.68) 40%, rgba(244, 255, 248, 0.1) 100%), linear-gradient(180deg, rgba(244, 255, 248, 0.6) 0%, transparent 20%, transparent 78%, rgba(244, 255, 248, 0.8) 100%); }
 @media (max-width: 900px) { .hero-shade { background: linear-gradient(180deg, rgba(244, 255, 248, 0.82), rgba(244, 255, 248, 0.68) 60%, rgba(244, 255, 248, 0.88)); } }
-html[data-theme="dark"] .hero-video.on { opacity: 0.6; }
+html[data-theme="dark"] .hero-video.on { opacity: 0.45; }
 html[data-theme="dark"] .hero-shade { background: linear-gradient(90deg, rgba(6, 19, 12, 0.92) 0%, rgba(6, 19, 12, 0.7) 42%, rgba(6, 19, 12, 0.35) 100%), linear-gradient(180deg, rgba(6, 19, 12, 0.7) 0%, transparent 22%, transparent 75%, rgba(6, 19, 12, 0.9) 100%); }
 @media (max-width: 900px) { html[data-theme="dark"] .hero-shade { background: linear-gradient(180deg, rgba(6, 19, 12, 0.85), rgba(6, 19, 12, 0.7) 60%, rgba(6, 19, 12, 0.9)); } }
