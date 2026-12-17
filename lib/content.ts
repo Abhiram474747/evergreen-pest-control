@@ -109,3 +109,28 @@ export const FAQ = [
 export const MARQUEE = [
   "Cockroaches", "Bed Bugs", "Termites", "Rodents", "Ants", "Mosquitoes", "Flies", "Wasps", "Spiders", "Disinfection", "Deep Cleaning",
 ];
+
+export const CLEANING: { id: string; tag: string; title: string; lead: string; img: string; alt: string; items: string[]; points: string[]; wa: string }[] = [
+  {
+    id: "house",
+    tag: "Home & Office",
+    title: "House Cleaning",
+    lead: "Professional, reliable cleaning that leaves your home feeling brand new — deep cleaning, sanitisation and eco-friendly products, done by trained, uniformed staff.",
+    img: "/img/clean-house.webp",
+    alt: "Two uniformed Evergreen cleaners vacuuming and wiping a bright living space",
+    items: ["Deep cleaning with customisable plans", "Disinfection & sanitisation", "Move-in / move-out cleaning", "Post-construction clean-up", "Apartments, villas & offices"],
+    points: ["Experienced, uniformed team", "Eco-friendly, family-safe products", "Flexible scheduling"],
+    wa: "Hello Evergreen, I'd like to book House Cleaning.",
+  },
+  {
+    id: "window",
+    tag: "Glass & Facade",
+    title: "Window Cleaning",
+    lead: "Streak-free glass, inside and out — from homes and balconies to high-rise facades, using pure-water technology and safe, non-toxic cleaning agents.",
+    img: "/img/clean-window.webp",
+    alt: "Rope-access technician cleaning a tall glass building facade",
+    items: ["Residential window cleaning", "High-rise & commercial facades", "Balcony & sliding-door glass", "Post-construction window cleaning", "Window track & screen cleaning", "Skylight & solar-panel glass"],
+    points: ["Interior & exterior, streak-free", "Trained, insured technicians", "Same-day service, subject to availability"],
+    wa: "Hello Evergreen, I'd like to book Window Cleaning.",
+  },
+];

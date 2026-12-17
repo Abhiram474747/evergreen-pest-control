@@ -4,6 +4,7 @@ import { GlobeIcon, LeafIcon, MailIcon, PhoneIcon, PinIcon, WhatsAppIcon } from 
 import Marquee from "./Marquee";
 import QuoteForm from "./QuoteForm";
 import PestCarousel from "./PestCarousel";
+import CleaningBooks from "./CleaningBooks";
 
 export function Services() {
   return (
@@ -30,6 +31,25 @@ export function Services() {
             </li>
           ))}
         </ul>
+      </div>
+    </section>
+  );
+}
+
+export function Cleaning() {
+  return (
+    <section id="cleaning" className="sec cleaning">
+      <div className="wrap">
+        <div className="sec-head">
+          <p className="eyebrow dark" data-reveal>Cleaning services</p>
+          <h2 className="h2" data-reveal>
+            Spotless homes. <em>Crystal-clear glass.</em>
+          </h2>
+          <p className="lead" data-reveal>
+            Beyond pest control, our trained team keeps your home, office and building facade sparkling.
+          </p>
+        </div>
+        <CleaningBooks />
       </div>
     </section>
   );

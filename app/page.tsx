@@ -6,7 +6,7 @@ import SmoothScroll from "@/components/SmoothScroll";
 import Preloader from "@/components/Preloader";
 import Cursor from "@/components/Cursor";
 import Motion from "@/components/Motion";
-import { Areas, Contact, Faq, FloatingActions, Footer, Services, Why } from "@/components/Sections";
+import { Areas, Cleaning, Contact, Faq, FloatingActions, Footer, Services, Why } from "@/components/Sections";
 import { BRAND, MARQUEE } from "@/lib/content";
 
 const jsonLd = {
@@ -33,6 +33,7 @@ export default function Home() {
         <Marquee items={MARQUEE} className="strip" />
         <SprayScene />
         <Services />
+        <Cleaning />
         <Why />
         <Areas />
         <Faq />
