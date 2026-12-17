@@ -459,8 +459,13 @@ html[data-ready] .hero-cta { animation-delay: 1s; }
 .books { display: grid; gap: clamp(36px, 6vw, 80px); perspective: 2200px; }
 .book { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-height: clamp(460px, 42vw, 620px); border-radius: 28px; background: linear-gradient(135deg, #fff, var(--g-50)); box-shadow: 0 40px 90px -40px rgba(11, 61, 34, 0.45), 0 0 0 1px rgba(26, 157, 85, 0.15); transform-style: preserve-3d; }
 .book::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: linear-gradient(transparent, rgba(11, 61, 34, 0.25), transparent); z-index: 3; pointer-events: none; }
-.book-page { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 14px; padding: clamp(24px, 4vw, 56px); opacity: 0; transform: translateY(18px); transition: opacity 0.7s 0.55s, transform 0.8s 0.55s var(--ease); }
-.book.open .book-page { opacity: 1; transform: none; }
+.book-page { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 14px; padding: clamp(24px, 4vw, 56px); }
+/* lines drop in from above and settle (with a small overshoot); they wipe away when the card leaves view */
+.book-page > * { opacity: 0; transform: translateY(-90px) rotate(-3deg); transform-origin: 0 0; transition: opacity 0.25s, transform 0.3s ease-in; will-change: transform, opacity; }
+.book.open .book-page > * { opacity: 1; transform: none; transition: opacity 0.4s calc(0.5s + var(--i, 0) * 0.08s), transform 0.8s calc(0.5s + var(--i, 0) * 0.08s) cubic-bezier(0.34, 1.5, 0.5, 1); }
+.book-items li { opacity: 0; transform: translateY(-60px); transition: opacity 0.25s, transform 0.3s ease-in; }
+.book.open .book-items li { opacity: 1; transform: none; transition: opacity 0.4s calc(0.5s + var(--i, 0) * 0.08s), transform 0.8s calc(0.5s + var(--i, 0) * 0.08s) cubic-bezier(0.34, 1.5, 0.5, 1); }
+.book-page > .book-items { opacity: 1; transform: none; }
 .book h3 { font-size: clamp(2rem, 3.4vw, 3rem); color: var(--ink); line-height: 1.05; }
 .book-lead { color: var(--muted); font-size: clamp(1rem, 1.2vw, 1.15rem); max-width: 46ch; }
 .book-items, .book-points { list-style: none; padding: 0; margin: 0; display: grid; gap: 7px; }
@@ -489,7 +494,7 @@ html[data-ready] .hero-cta { animation-delay: 1s; }
 }
 @media (prefers-reduced-motion: reduce) {
   .book-cover, .book.flip .book-cover { transform: none !important; transition: none; }
-  .book-page { opacity: 1; transform: none; transition: none; }
+  .book-page > *, .book-items li { opacity: 1 !important; transform: none !important; transition: none !important; }
 }
 
 /* ───────── night mode ───────── */

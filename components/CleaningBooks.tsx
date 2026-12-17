@@ -11,16 +11,12 @@ export default function CleaningBooks() {
   useEffect(() => {
     const books = root.current?.querySelectorAll<HTMLElement>(".book");
     if (!books) return;
+    // open while the card is in view, close (erase) once it scrolls away, replay on return
     const io = new IntersectionObserver(
       (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.add("open");
-            io.unobserve(e.target);
-          }
-        });
+        entries.forEach((e) => e.target.classList.toggle("open", e.isIntersecting));
       },
-      { threshold: 0.35 },
+      { rootMargin: "-22% 0px -22% 0px", threshold: 0 },
     );
     books.forEach((b) => io.observe(b));
     return () => io.disconnect();
@@ -31,20 +27,20 @@ export default function CleaningBooks() {
       {CLEANING.map((c, i) => (
         <article className={`book${i % 2 ? " flip" : ""}`} key={c.id} id={`${c.id}-cleaning`}>
           <div className="book-page">
-            <p className="eyebrow dark">{c.tag}</p>
-            <h3>{c.title}</h3>
-            <p className="book-lead">{c.lead}</p>
+            <p className="eyebrow dark" style={{ "--i": 0 } as React.CSSProperties}>{c.tag}</p>
+            <h3 style={{ "--i": 1 } as React.CSSProperties}>{c.title}</h3>
+            <p className="book-lead" style={{ "--i": 2 } as React.CSSProperties}>{c.lead}</p>
             <ul className="book-items">
-              {c.items.map((t) => (
-                <li key={t}>{t}</li>
+              {c.items.map((t, k) => (
+                <li key={t} style={{ "--i": 3 + k } as React.CSSProperties}>{t}</li>
               ))}
             </ul>
-            <ul className="book-points">
+            <ul className="book-points" style={{ "--i": 9 } as React.CSSProperties}>
               {c.points.map((t) => (
                 <li key={t}>{t}</li>
               ))}
             </ul>
-            <a className="btn btn-green" href={waLink(c.wa)} target="_blank" rel="noopener">
+            <a className="btn btn-green" style={{ "--i": 10 } as React.CSSProperties} href={waLink(c.wa)} target="_blank" rel="noopener">
               Book {c.title}
             </a>
           </div>
