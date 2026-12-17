@@ -1,11 +1,14 @@
 import Image from "next/image";
 import { BRAND, waLink } from "@/lib/content";
 import { PhoneIcon, WhatsAppIcon } from "./Icons";
+import HeroVideo from "./HeroVideo";
 
 export default function Hero() {
   return (
     <section className="hero" id="top">
       <div className="hero-bg" aria-hidden="true">
+        <HeroVideo />
+        <div className="hero-shade" />
         <div className="beam b1" />
         <div className="beam b2" />
         <div className="beam b3" />
