@@ -4,30 +4,41 @@ import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { FINAL, STEPS } from "@/lib/content";
-import type { Roach3D } from "./roach3d";
 
-const START = 0.07; // scroll progress where the first press begins
-const LEN = 0.2; // progress per press
+/* Scroll layout (0 → 1): a short intro where the bottle slides in, then one
+   "cycle" per step. In each cycle a roach walks in, is sprayed, flips onto its
+   back and fades; the next scroll brings a new roach from the opposite edge. */
+const N = STEPS.length;
+const INTRO = 0.05;
+const CYC = 0.2;
+const FIN = INTRO + N * CYC;
+
+const BW = 341, BH = 760; // bottle image
+const NOZ_X = 0.03, NOZ_Y = 0.05; // nozzle tip inside the bottle image
+const RW = 326, RH = 460; // roach image
+const DEG = 180 / Math.PI;
+
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (a: number, b: number, x: number) => {
   const t = clamp((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
 
 type Particle = {
-  on: boolean; drop: boolean;
-  x: number; y: number; vx: number; vy: number;
-  age: number; life: number; s0: number; s1: number; a: number;
+  on: boolean; kind: 0 | 1 | 2; // 0 droplet · 1 mist · 2 lingering fog
+  x: number; y: number; px: number; py: number; vx: number; vy: number;
+  age: number; life: number; s0: number; s1: number; a: number; seed: number;
 };
 
-function sprite(rgb: string) {
+function softSprite() {
   const c = document.createElement("canvas");
   c.width = c.height = 64;
   const g = c.getContext("2d")!;
   const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, `rgba(${rgb},0.95)`);
-  grd.addColorStop(0.35, `rgba(${rgb},0.4)`);
-  grd.addColorStop(1, `rgba(${rgb},0)`);
+  grd.addColorStop(0, "rgba(246,255,250,1)");
+  grd.addColorStop(0.45, "rgba(246,255,250,0.45)");
+  grd.addColorStop(1, "rgba(246,255,250,0)");
   g.fillStyle = grd;
   g.fillRect(0, 0, 64, 64);
   return c;
@@ -39,59 +50,73 @@ export default function SprayScene() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const bottle = useRef<HTMLDivElement>(null);
   const roach = useRef<HTMLDivElement>(null);
-  const roachCanvas = useRef<HTMLCanvasElement>(null);
-  const glow = useRef<HTMLDivElement>(null);
+  const flip = useRef<HTMLDivElement>(null);
+  const imgTop = useRef<HTMLDivElement>(null);
+  const imgDead = useRef<HTMLDivElement>(null);
+  const shadow = useRef<HTMLDivElement>(null);
+  const spot = useRef<HTMLDivElement>(null);
   const wipe = useRef<HTMLDivElement>(null);
-  const flash = useRef<HTMLDivElement>(null);
-  const status = useRef<HTMLDivElement>(null);
   const panels = useRef<(HTMLDivElement | null)[]>([]);
   const dots = useRef<(HTMLLIElement | null)[]>([]);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const sec = section.current!;
+    const stg = stage.current!;
     const cv = canvas.current!;
     const ctx = cv.getContext("2d")!;
-    const stg = stage.current!;
 
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       sec.classList.add("reduced");
       return;
     }
 
-    const state = { p: 0, sp: 0, t: 0, visible: false, beat: -1 };
-    const mist = sprite("90,240,150");
-    const lime = sprite("210,255,170");
-    const pool: Particle[] = Array.from({ length: 560 }, () => ({
-      on: false, drop: false, x: 0, y: 0, vx: 0, vy: 0, age: 0, life: 1, s0: 1, s1: 1, a: 1,
+    const S = { p: 0, sp: 0, t: 0, sf: 0, visible: false, beat: -1, phi: 38, lastX: 0, lastY: 0, alive: 0 };
+    const mist = softSprite();
+    const pool: Particle[] = Array.from({ length: 380 }, () => ({
+      on: false, kind: 1, x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, age: 0, life: 1, s0: 1, s1: 1, a: 1, seed: 0,
     }));
-    let W = 0, H = 0, dpr = 1, cursor = 0;
+    let cursor = 0;
 
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      W = stg.clientWidth;
-      H = stg.clientHeight;
-      cv.width = W * dpr;
-      cv.height = H * dpr;
+    // ---- geometry (measured once per resize, never per frame) -----------------
+    const G = { W: 0, H: 0, dpr: 1, bw: 0, bh: 0, ax: 0, ay: 0, rw: 0, rh: 0, tx: 0, ty: 0, mobile: false };
+    const layout = () => {
+      const W = stg.clientWidth, H = stg.clientHeight;
+      const mobile = W < 900;
+      G.W = W; G.H = H; G.mobile = mobile;
+      G.dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      cv.width = Math.round(W * G.dpr);
+      cv.height = Math.round(H * G.dpr);
       cv.style.width = W + "px";
       cv.style.height = H + "px";
-      r3?.resize(W, H, dpr);
+
+      G.bh = H * (mobile ? 0.25 : 0.46);
+      G.bw = (G.bh * BW) / BH;
+      G.ax = W * (mobile ? 0.5 : 0.7);
+      G.ay = H * (mobile ? 0.135 : 0.25);
+      G.rh = clamp(H * (mobile ? 0.15 : 0.2), 100, 210);
+      G.rw = (G.rh * RW) / RH;
+      G.tx = W * (mobile ? 0.3 : 0.44);
+      G.ty = H * (mobile ? 0.45 : 0.6);
+
+      const b = bottle.current!;
+      b.style.width = G.bw + "px";
+      b.style.height = G.bh + "px";
+      b.style.left = G.ax - NOZ_X * G.bw + "px";
+      b.style.top = G.ay - NOZ_Y * G.bh + "px";
+      b.style.transformOrigin = `${NOZ_X * 100}% ${NOZ_Y * 100}%`;
+
+      const r = roach.current!;
+      r.style.width = G.rw + "px";
+      r.style.height = G.rh + "px";
+      const sh = shadow.current!;
+      sh.style.width = G.rw * 0.72 + "px";
+      sh.style.height = G.rh * 0.9 + "px";
+      sp.style.cssText = `width:${G.rh * 2.4}px;height:${G.rh * 2.4}px;left:${G.tx - G.rh * 1.2}px;top:${G.ty - G.rh * 1.2}px`;
     };
-    let r3: Roach3D | null = null;
-    let gone = false;
-    resize();
-    import("./roach3d")
-      .then((m) => {
-        if (gone) return;
-        try {
-          r3 = new m.Roach3D(roachCanvas.current!);
-          r3.resize(W, H, dpr);
-        } catch {
-          sec.classList.add("no-webgl");
-        }
-      })
-      .catch(() => sec.classList.add("no-webgl"));
-    const ro = new ResizeObserver(resize);
+    const sp = spot.current!;
+    layout();
+    const ro = new ResizeObserver(layout);
     ro.observe(stg);
 
     const spawn = (): Particle => {
@@ -102,200 +127,267 @@ export default function SprayScene() {
       return pool[cursor];
     };
 
+    // ---- per-cycle roach path ---------------------------------------------------
+    const OFF = [[0, 0], [0.05, 0.04], [-0.05, -0.025], [0.03, 0.05]];
+    const roachAt = (ci: number, t: number) => {
+      const { W, H, rh } = G;
+      const tx = G.tx + OFF[ci % OFF.length][0] * W * (G.mobile ? 0.7 : 1);
+      const ty = G.ty + OFF[ci % OFF.length][1] * H;
+      const top = ci % 2 === 0;
+      const side = ci % 2 === 0 ? -1 : 1;
+      const sx = tx + side * W * (G.mobile ? 0.18 : 0.12);
+      const sy = top ? -rh * 0.8 : H + rh * 0.8;
+      const cx = lerp(sx, tx, 0.2) - side * W * (G.mobile ? 0.12 : 0.1);
+      const cy = lerp(sy, ty, 0.55);
+
+      const u = clamp(t / 0.3);
+      const s = u * (1.6 - 0.6 * u); // walk in, easing slightly as it nears the spot
+      const q = 1 - s;
+      let x = q * q * sx + 2 * q * s * cx + s * s * tx;
+      let y = q * q * sy + 2 * q * s * cy + s * s * ty;
+      const dx = 2 * q * (cx - sx) + 2 * s * (tx - cx);
+      const dy = 2 * q * (cy - sy) + 2 * s * (ty - cy);
+      const dl = Math.hypot(dx, dy) || 1;
+      let hx = dx / dl, hy = dy / dl;
+      // heading of the *final* approach (used while standing / staggering)
+      const fx = tx - cx, fy = ty - cy, fl = Math.hypot(fx, fy) || 1;
+      if (u >= 1) { hx = fx / fl; hy = fy / fl; }
+      let r = Math.atan2(hx, -hy) * DEG;
+
+      // scuttle: body sways side to side while walking
+      const walk = u < 1 ? Math.sin(u * Math.PI) : 0;
+      x += hy * Math.sin(u * 44) * rh * 0.035 * walk;
+      y += -hx * Math.sin(u * 44) * rh * 0.035 * walk;
+      r += Math.sin(u * 70) * 3 * walk;
+
+      // sensed the spray: antennae twitch, then a drunken stagger
+      r += Math.sin(t * 150) * 1.4 * smooth(0.3, 0.36, t) * (1 - smooth(0.4, 0.46, t));
+      const stagger = smooth(0.4, 0.47, t) * (1 - smooth(0.6, 0.66, t));
+      r += Math.sin(t * 92) * 15 * stagger;
+      const crawl = smooth(0.4, 0.64, t) * rh * 0.3;
+      x += hx * crawl + hy * Math.sin(t * 61) * rh * 0.05 * stagger;
+      y += hy * crawl - hx * Math.sin(t * 61) * rh * 0.05 * stagger;
+
+      // collapse onto its back
+      const k = smooth(0.62, 0.72, t);
+      const sx2 = k < 0.5 ? 1 - 2 * k : 2 * k - 1;
+      r += 26 * k;
+      const hop = 1 + 0.14 * Math.sin(Math.PI * k);
+      // last twitches
+      const tw = k >= 1 ? 1 - smooth(0.72, 0.86, t) : 0;
+      r += Math.sin(t * 170) * 5 * tw;
+      const fade = 1 - smooth(0.9, 0.99, t);
+      return { x, y, r, sx: Math.max(0.02, sx2), hop: hop * lerp(1, 0.94, smooth(0.9, 1, t)), dead: k >= 0.5, alpha: fade };
+    };
+
+    // ---- scroll wiring ------------------------------------------------------------
     const pin = ScrollTrigger.create({
       trigger: sec,
       start: "top top",
-      end: "+=520%",
+      end: "+=500%",
       pin: true,
       anticipatePin: 1,
-      onUpdate: (self) => (state.p = self.progress),
+      onUpdate: (self) => (S.p = self.progress),
       onToggle: (self) => document.documentElement.classList.toggle("in-scene", self.isActive),
     });
     const vis = ScrollTrigger.create({
       trigger: sec,
       start: "top bottom",
       end: "+=640%",
-      onToggle: (self) => (state.visible = self.isActive),
+      onToggle: (self) => (S.visible = self.isActive),
     });
 
     const tick = (_t: number, dtMs: number) => {
-      if (!state.visible) return;
+      if (!S.visible) return;
       const dt = Math.min(dtMs, 50) / 1000;
-      state.t += dt;
-      const t = state.t;
-      state.sp += (state.p - state.sp) * (1 - Math.exp(-dt * 9));
-      const p = state.sp;
+      S.t += dt;
+      const prev = S.sp;
+      S.sp += (S.p - S.sp) * (1 - Math.exp(-dt * 7));
+      const p = S.sp;
+      const vel = (p - prev) / dt; // forward scroll speed (progress / s)
 
-      // --- spray envelope: one "press" per beat -------------------------------
-      let env = 0;
-      let beat = -1;
-      for (let i = 0; i < STEPS.length; i++) {
-        const lt = (p - (START + i * LEN)) / LEN;
-        if (lt >= 0 && lt <= 1) {
-          beat = i;
-          env = Math.max(env, smooth(0, 0.1, lt) * (1 - smooth(0.72, 0.95, lt)));
-        }
-      }
-      const intensity = env * (0.82 + 0.18 * Math.sin(t * 38));
+      // the spray only appears while the page is actually being scrolled forward
+      const want = vel > 0.006 ? 0.3 + 0.7 * clamp(vel / 0.12) : 0;
+      S.sf += (want - S.sf) * (1 - Math.exp(-dt * (want > S.sf ? 14 : 7)));
 
-      // --- panels & beat dots --------------------------------------------------
-      STEPS.forEach((_, i) => {
-        const el = panels.current[i];
-        if (!el) return;
-        const lt = (p - (START + i * LEN)) / LEN;
-        const a = smooth(0.02, 0.14, lt) * (1 - smooth(0.86, 0.98, lt));
-        el.style.opacity = String(a);
-        el.style.transform = `translate3d(0,${(1 - smooth(0.02, 0.14, lt)) * 36 - smooth(0.86, 0.98, lt) * 24}px,0)`;
-        el.style.pointerEvents = a > 0.5 ? "auto" : "none";
-      });
-      const fp = panels.current[STEPS.length];
-      if (fp) {
-        const a = smooth(0.86, 0.9, p) * (1 - smooth(0.93, 0.95, p));
-        fp.style.opacity = String(a);
-        fp.style.transform = `translate3d(0,${(1 - smooth(0.86, 0.9, p)) * 36}px,0)`;
-      }
-      if (beat !== state.beat) {
-        state.beat = beat;
+      // ---- which cycle ----
+      const inCycle = p >= INTRO && p < FIN;
+      const raw = (p - INTRO) / CYC;
+      const ci = clamp(Math.floor(raw), 0, N - 1);
+      const t = clamp(raw - ci);
+      const beat = inCycle ? ci : -1;
+      if (beat !== S.beat) {
+        S.beat = beat;
         dots.current.forEach((d, i) => d?.classList.toggle("on", i === beat));
       }
 
-      // --- entrance ------------------------------------------------------------
-      const e = smooth(0, START, p);
-      const sh = stg.clientHeight;
+      // ---- roach ----
+      let rx = G.tx, ry = G.ty, rVisible = false;
+      const rEl = roach.current!;
+      if (inCycle) {
+        const r = roachAt(ci, t);
+        rx = r.x; ry = r.y; rVisible = r.alpha > 0.02;
+        rEl.style.opacity = String(r.alpha);
+        rEl.style.transform = `translate3d(${r.x - G.rw / 2}px,${r.y - G.rh / 2}px,0) rotate(${r.r}deg)`;
+        flip.current!.style.transform = `scale(${r.hop * 1},${r.hop}) scaleX(${r.sx})`;
+        imgTop.current!.style.opacity = r.dead ? "0" : "1";
+        imgDead.current!.style.opacity = r.dead ? "1" : "0";
+        shadow.current!.style.transform = `translate3d(${r.x - G.rw * 0.36 + 7}px,${r.y - G.rh * 0.45 + 12}px,0) rotate(${r.r}deg)`;
+        shadow.current!.style.opacity = String(r.alpha * 0.85);
+        S.lastX = r.x; S.lastY = r.y;
+      } else {
+        rEl.style.opacity = "0";
+        shadow.current!.style.opacity = "0";
+      }
+      spot.current!.style.opacity = String(smooth(0, INTRO, p) * (1 - smooth(FIN, FIN + 0.04, p)));
 
-      // bottle: rises in, kicks on each press
-      const kick = env;
-      const float = Math.sin(t * 1.4) * 4;
-      if (bottle.current) {
-        bottle.current.style.transform = `translate3d(${(1 - e) * 60}px,${(1 - e) * sh * 0.45 + float - kick * 6}px,0) rotate(${-kick * 3.2}deg) scale(${1 - kick * 0.018})`;
-        bottle.current.style.opacity = String(clamp(e * 1.6));
+      // ---- spray envelope (only while the roach is being treated) ----
+      const win = inCycle ? smooth(0.33, 0.39, t) * (1 - smooth(0.58, 0.64, t)) : 0;
+      const e = win * S.sf;
+
+      // ---- bottle: slides in, aims at the roach, squeezes during the spray ----
+      const ent = smooth(0, INTRO, p);
+      const dxn = rx - G.ax, dyn = ry - G.ay;
+      const aim = clamp(Math.atan2(dyn, -dxn) * DEG, 16, G.mobile ? 64 : 58);
+      S.phi += (aim - S.phi) * (1 - Math.exp(-dt * 4));
+      const shake = Math.sin(S.t * 57) * e;
+      bottle.current!.style.opacity = String(clamp(ent * 1.5));
+      bottle.current!.style.transform =
+        `translate3d(${(1 - ent) * G.W * 0.14 + shake * 0.8}px,${(1 - ent) * 30 + shake * 0.6}px,0) rotate(${-S.phi + 1.6 * e}deg) scale(${1 - 0.02 * e})`;
+
+      // ---- panels ----
+      STEPS.forEach((_, i) => {
+        const el = panels.current[i];
+        if (!el) return;
+        const lt = (p - (INTRO + i * CYC)) / CYC;
+        const a = smooth(0.04, 0.16, lt) * (1 - smooth(0.86, 0.98, lt));
+        el.style.opacity = String(a);
+        el.style.transform = `translate3d(0,${(1 - smooth(0.04, 0.16, lt)) * 34 - smooth(0.86, 0.98, lt) * 22}px,0)`;
+        el.style.pointerEvents = a > 0.5 ? "auto" : "none";
+      });
+      const fp = panels.current[N];
+      if (fp) {
+        const a = smooth(FIN + 0.005, FIN + 0.05, p) * (1 - smooth(0.935, 0.95, p));
+        fp.style.opacity = String(a);
+        fp.style.transform = `translate3d(0,${(1 - smooth(FIN + 0.005, FIN + 0.05, p)) * 34}px,0)`;
+        fp.style.pointerEvents = a > 0.5 ? "auto" : "none";
       }
 
-      // --- roach (3D) ----------------------------------------------------------
-      const vitality = 1 - clamp((p - START) / 0.78); // 1 = lively → 0 = out cold
-      const u = smooth(0.84, 0.93, p); // flips onto its back
-      const wr = roach.current!.getBoundingClientRect();
-      const sr0 = stg.getBoundingClientRect();
-      if (r3) {
-        r3.setHome(wr.left - sr0.left + wr.width * (W < 700 ? 0.6 : 0.5), wr.top - sr0.top + wr.height / 2, wr.width * (W < 700 ? 0.78 : 0.95));
-        r3.update({ t, dt, vitality, intensity, engaged: p >= START, entrance: e, ko: u, dead: smooth(0.92, 0.97, p) });
-        r3.render();
-      }
-      if (status.current) {
-        const a = smooth(0.87, 0.91, p) * (1 - smooth(0.94, 0.96, p));
-        status.current.style.opacity = String(a);
-        status.current.style.transform = `translate3d(0,${(1 - a) * 16}px,0)`;
-      }
-
-      // ambient glow & muzzle flash
-      if (glow.current) glow.current.style.opacity = String(intensity * 0.9);
-      if (flash.current) flash.current.style.opacity = String(intensity);
-
-      // --- geometry for the spray ---------------------------------------------
-      const sr = stg.getBoundingClientRect();
-      const br = bottle.current!.getBoundingClientRect();
-      const rrect = roach.current!.getBoundingClientRect();
-      const nx = br.left - sr.left + br.width * 0.04;
-      const ny = br.top - sr.top + br.height * 0.034;
-      const tx = r3 ? r3.screen.x : rrect.left - sr.left + rrect.width * 0.5;
-      const ty = r3 ? r3.screen.y : rrect.top - sr.top + rrect.height * 0.5;
-
-      // --- emit ----------------------------------------------------------------
-      if (intensity > 0.03) {
-        const dx = tx - nx, dy = ty - ny;
-        const dist = Math.hypot(dx, dy);
-        const ang = Math.atan2(dy, dx);
-        const n = Math.round(intensity * 11 * Math.min(dt * 60, 3) * (W < 700 ? 0.6 : 1));
-        for (let i = 0; i < n; i++) {
+      // ---- spray particles ----------------------------------------------------------
+      const ang = Math.atan2(Math.sin(S.phi / DEG), -Math.cos(S.phi / DEG));
+      const dxs = Math.cos(ang), dys = Math.sin(ang);
+      const nx = G.ax + dxs * 3, ny = G.ay + dys * 3;
+      const dist = Math.max(120, Math.hypot(rx - G.ax, ry - G.ay));
+      const f60 = Math.min(dt * 60, 3);
+      if (e > 0.04) {
+        const nd = Math.round(e * 9 * f60 * (G.mobile ? 0.7 : 1));
+        for (let i = 0; i < nd; i++) {
           const q = spawn();
-          const a = ang + (Math.random() - 0.5) * 0.3;
-          const life = 0.85 + Math.random() * 0.5;
-          const sp = (dist / life) * (0.85 + Math.random() * 0.35);
-          const dropl = Math.random() < 0.3;
-          q.on = true; q.drop = dropl;
-          q.x = nx + (Math.random() - 0.5) * 6; q.y = ny + (Math.random() - 0.5) * 6;
-          q.vx = Math.cos(a) * sp * (dropl ? 1.15 : 1); q.vy = Math.sin(a) * sp * (dropl ? 1.15 : 1);
-          q.age = 0; q.life = dropl ? life * 0.9 : life;
-          q.s0 = dropl ? 3 : 10; q.s1 = dropl ? 5 : 40 + Math.random() * 80 * (W < 700 ? 0.6 : 1);
-          q.a = dropl ? 0.9 : W < 700 ? 0.17 : 0.32;
+          const a = ang + (Math.random() + Math.random() - 1) * 0.2;
+          const life = 0.3 + Math.random() * 0.45;
+          const v = (dist / life) * (0.8 + Math.random() * 0.75);
+          q.on = true; q.kind = 0; q.age = 0; q.life = life; q.seed = Math.random() * 6.28;
+          q.x = q.px = nx; q.y = q.py = ny;
+          q.vx = Math.cos(a) * v; q.vy = Math.sin(a) * v;
+          q.s0 = q.s1 = 0.7 + Math.random() * 1.3; q.a = 0.85;
         }
-        // fog hugging the roach
-        const m = Math.round(intensity * 3 * Math.min(dt * 60, 3));
-        for (let i = 0; i < m; i++) {
+        const nm = Math.round(e * 3.4 * f60 * (G.mobile ? 0.7 : 1));
+        for (let i = 0; i < nm; i++) {
           const q = spawn();
-          const a = Math.random() * Math.PI * 2;
-          q.on = true; q.drop = false;
-          q.x = tx + (Math.random() - 0.5) * rrect.width * 0.5; q.y = ty + (Math.random() - 0.5) * rrect.height * 0.5;
-          q.vx = Math.cos(a) * 30; q.vy = Math.sin(a) * 30 - 10;
-          q.age = 0; q.life = 0.9 + Math.random() * 0.6;
-          q.s0 = 30; q.s1 = (110 + Math.random() * 70) * (W < 700 ? 0.55 : 1); q.a = W < 700 ? 0.06 : 0.13;
+          const a = ang + (Math.random() + Math.random() - 1) * 0.28;
+          const life = 0.8 + Math.random() * 0.6;
+          const v = (dist / life) * (0.55 + Math.random() * 0.5);
+          q.on = true; q.kind = 1; q.age = 0; q.life = life; q.seed = Math.random() * 6.28;
+          q.x = nx; q.y = ny;
+          q.vx = Math.cos(a) * v; q.vy = Math.sin(a) * v;
+          q.s0 = 8; q.s1 = (G.mobile ? 80 : 120) + Math.random() * 70; q.a = 0.34 + Math.random() * 0.2;
+        }
+        if (rVisible && Math.random() < e * 0.5 * f60) {
+          const q = spawn();
+          q.on = true; q.kind = 2; q.age = 0; q.life = 1.3 + Math.random() * 0.8; q.seed = Math.random() * 6.28;
+          q.x = rx + (Math.random() - 0.5) * G.rh * 0.8; q.y = ry + (Math.random() - 0.5) * G.rh * 0.8;
+          q.vx = (Math.random() - 0.5) * 14; q.vy = -8 - Math.random() * 10;
+          q.s0 = G.rh * 0.6; q.s1 = G.rh * (1.4 + Math.random() * 0.8); q.a = 0.16;
         }
       }
 
-      // --- draw ----------------------------------------------------------------
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      ctx.globalCompositeOperation = "lighter";
-      for (const q of pool) {
-        if (!q.on) continue;
-        q.age += dt;
-        if (q.age >= q.life) { q.on = false; continue; }
-        const k = q.age / q.life;
-        q.x += q.vx * dt;
-        q.y += q.vy * dt;
-        if (q.drop) q.vy += 160 * dt;
-        else { q.vx *= 1 - 0.5 * dt; q.vy *= 1 - 0.5 * dt; }
-        const size = q.s0 + (q.s1 - q.s0) * (1 - Math.pow(1 - k, 2));
-        const a = q.a * Math.sin(Math.PI * Math.pow(k, 0.7));
-        ctx.globalAlpha = a;
-        ctx.drawImage(q.drop ? lime : mist, q.x - size / 2, q.y - size / 2, size, size);
+      // ---- draw (skipped entirely when there is nothing alive) ---------------------
+      let alive = 0;
+      for (const q of pool) if (q.on) alive++;
+      if (alive || S.alive) {
+        ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+        ctx.clearRect(0, 0, G.W, G.H);
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#f6fffa";
+        for (const q of pool) {
+          if (!q.on) continue;
+          q.age += dt;
+          if (q.age >= q.life) { q.on = false; continue; }
+          const k = q.age / q.life;
+          q.px = q.x; q.py = q.y;
+          if (q.kind === 0) {
+            q.vy += 150 * dt;
+            q.x += q.vx * dt; q.y += q.vy * dt;
+            ctx.globalAlpha = q.a * (1 - k * k);
+            ctx.lineWidth = q.s0 * 1.4;
+            ctx.beginPath();
+            ctx.moveTo(q.px - q.vx * 0.004, q.py - q.vy * 0.004);
+            ctx.lineTo(q.x, q.y);
+            ctx.stroke();
+          } else {
+            const drag = q.kind === 1 ? 2.4 : 1.2;
+            q.vx *= Math.exp(-drag * dt); q.vy *= Math.exp(-drag * dt);
+            q.vx += Math.sin(q.age * 6 + q.seed) * 26 * dt;
+            q.vy += Math.cos(q.age * 5 + q.seed) * 20 * dt - 6 * dt;
+            q.x += q.vx * dt; q.y += q.vy * dt;
+            const size = q.s0 + (q.s1 - q.s0) * Math.pow(k, 1.15);
+            ctx.globalAlpha = q.a * smooth(0, 0.4, k) * (1 - smooth(0.45, 1, k));
+            ctx.drawImage(mist, q.x - size / 2, q.y - size / 2, size, size);
+          }
+        }
+        ctx.globalAlpha = 1;
       }
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "source-over";
+      S.alive = alive;
 
-      // --- finale: white wipe into the next section ---------------------------
-      if (wipe.current) {
-        const r = smooth(0.95, 1, p) * 150;
-        wipe.current.style.clipPath = `circle(${r}% at 24% 62%)`;
-        wipe.current.style.visibility = r > 0 ? "visible" : "hidden";
-      }
+      // ---- finale: soft wipe into the next section ----------------------------------
+      const w = wipe.current!;
+      const r = smooth(0.95, 1, p) * 150;
+      w.style.clipPath = `circle(${r}% at 30% 60%)`;
+      w.style.visibility = r > 0 ? "visible" : "hidden";
     };
     gsap.ticker.add(tick);
 
     return () => {
-      gone = true;
-      r3?.dispose();
       gsap.ticker.remove(tick);
       ro.disconnect();
       pin.kill();
-      document.documentElement.classList.remove("in-scene");
       vis.kill();
+      document.documentElement.classList.remove("in-scene");
     };
   }, []);
 
   return (
     <section id="process" ref={section} className="scene" aria-label="How we work">
       <div className="stage" ref={stage}>
-        <div className="stage-bg" aria-hidden="true">
-          <div className="grain" />
-        </div>
-        <div className="mist-glow" ref={glow} aria-hidden="true" />
+        <div className="stage-bg" aria-hidden="true" />
+        <div className="spot" ref={spot} aria-hidden="true" />
 
-        <div className="roach-wrap" ref={roach} aria-hidden="true">
-          <div className="roach-img">
-            <Image src="/img/roach.png" alt="" width={634} height={789} sizes="(max-width: 900px) 50vw, 28vw" />
+        <div className="roach-shadow" ref={shadow} aria-hidden="true" />
+        <div className="roach" ref={roach} aria-hidden="true">
+          <div className="r-flip" ref={flip}>
+            <div className="r-img r-top" ref={imgTop}>
+              <Image src="/img/roach-top.webp" alt="" width={RW} height={RH} sizes="200px" />
+            </div>
+            <div className="r-img r-dead" ref={imgDead}>
+              <Image src="/img/roach-dead.webp" alt="" width={RW} height={RH} sizes="200px" />
+            </div>
           </div>
         </div>
-        <div className="roach-status" ref={status} aria-hidden="true">
-          <i /> Zzz… pest neutralised
-        </div>
 
-        <canvas ref={roachCanvas} className="roach3d" aria-hidden="true" />
         <canvas ref={canvas} className="spray-canvas" aria-hidden="true" />
 
-        <div className="bottle-wrap" ref={bottle}>
-          <Image src="/img/bottle.png" alt="Evergreen spray bottle" width={455} height={1320} sizes="(max-width: 900px) 30vw, 16vw" />
-          <div className="muzzle" ref={flash} aria-hidden="true" />
+        <div className="bottle" ref={bottle}>
+          <Image src="/img/bottle.webp" alt="Evergreen spray bottle" width={BW} height={BH} sizes="(max-width: 900px) 30vw, 16vw" />
         </div>
 
         <div className="scene-head">
