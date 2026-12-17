@@ -56,34 +56,58 @@ export const FINAL = {
 };
 
 export const SERVICES: { n: string; d: string; img?: string }[] = [
-  { n: "Cockroaches", img: "/pests/cockroaches.webp", d: "Kitchens, drains and hidden voids treated to break the breeding cycle and restore hygiene." },
-  { n: "Termites", img: "/pests/termites.webp", d: "Pre- and post-construction treatment, matched to the termite species in your building." },
+  { n: "Cockroaches", img: "/pests/cockroaches.webp", d: "Gel baiting plus surface spraying for long-term control. The gel baits stay effective for up to three months and restrict re-infestation." },
+  { n: "Termites", img: "/pests/termites.webp", d: "Termite control for homes and buildings, matched to the species and the extent of the infestation." },
   { n: "Ants", img: "/pests/ants.webp", d: "Colonies tracked back to the nest so they stop coming back, not just stop showing up." },
-  { n: "Rodents", img: "/pests/rodents.webp", d: "Rats and mice removed and kept out with proofing, monitoring and safe baiting." },
-  { n: "Flies", img: "/pests/flies.webp", d: "Fast knock-down plus source control for kitchens, restaurants and waste areas." },
+  { n: "Rodents", img: "/pests/rodents.webp", d: "A three-fold method: tamper-proof bait stations with anti-coagulant rodenticide, rodenticidal dust in burrows, and glue pads for sensitive areas." },
+  { n: "Flies", img: "/pests/flies.webp", d: "Fast knock-down and source control for kitchens, restaurants and waste areas — plus electronic fly-killer machines supplied and fitted." },
   { n: "Wasps & Hornets", img: "/pests/wasps.webp", d: "Safe removal of nests and stinging insects from roofs, balconies and gardens." },
   { n: "Bees", img: "/pests/bees.webp", d: "Careful removal of hives and swarms from your property." },
   { n: "Spiders & Beetles", img: "/pests/spiders.webp", d: "Cobweb-clearing and crawling-insect control for stores, homes and offices." },
   { n: "Ticks", img: "/pests/ticks.webp", d: "Targeted treatment for pet areas, gardens and upholstery." },
-  { n: "Bed Bugs", img: "/pests/bedbugs.webp", d: "Thorough inspection and targeted treatment of beds, mattresses, cracks and furniture." },
+  { n: "Bed Bugs", img: "/pests/bedbugs.webp", d: "Treatments that eradicate bed bugs, using the most appropriate method for each situation — an affordable route to a clean, healthy, pest-free space." },
   { n: "Cleaning & Disinfection", img: "/pests/cleaning.webp", d: "Deep cleaning and sanitisation to leave every space fresh, hygienic and ready to use." },
+  { n: "Electronic Fly Killers", d: "Electronic fly-killer machines supplied and installed for kitchens, food outlets and shops." },
+  { n: "Rodent Bait Stations", d: "Rodent bait station supply and servicing for premises that need ongoing monitoring." },
   { n: "Mosquitoes", d: "Breeding-site control and barrier treatments for homes, villas and outdoor areas." },
 ];
 
 export const WHY = [
-  { t: "Eco-conscious solutions", d: "High-tech application, measured doses and low-odour products for safer homes." },
-  { t: "Licensed, trained technicians", d: "Courteous experts who explain what they find and what they are doing." },
-  { t: "Root-cause approach", d: "Inspection first, so treatment targets the source of the infestation." },
-  { t: "Residential & commercial", d: "Apartments, villas, offices, restaurants, hotels, warehouses and more." },
-  { t: "Emergency response", d: "Pests don't keep office hours — call or WhatsApp us any time." },
-  { t: "Cleaning included", d: "One team for pest control and cleaning services, under one brand." },
+  { t: "Dubai Municipality approved", d: "An approved pest control company working to the standards of the Dubai Municipality Public Health Pest Control Section." },
+  { t: "Approved products only", d: "Every pesticide we use is approved by Dubai Municipality and the Ministry of Environment and Water, applied precisely and safely." },
+  { t: "Flexible service plans", d: "Monthly, bi-monthly or quarterly visits, with annual and short-term contracts to suit your needs." },
+  { t: "Free survey & call-backs", d: "A free survey and quotation up front, and free call-back visits throughout the year." },
+  { t: "Residential & commercial", d: "Healthcare, hospitality, food businesses, homes and corporate premises — one team for all of them." },
+  { t: "Open 24/7, Fridays too", d: "24/7 assistance, and we take bookings and carry out service on Fridays as well." },
 ];
 
 export const STATS = [
-  { v: "24/7", l: "Emergency response" },
-  { v: "4–6h", l: "Typical re-entry time" },
-  { v: "2", l: "Emirates covered" },
+  { v: "24/7", l: "Assistance & emergency response" },
+  { v: "Free", l: "Survey & quotation" },
+  { v: "7 days", l: "A week — Fridays included" },
   { v: "12+", l: "Pest types treated" },
+];
+
+export const BUSINESS = {
+  eyebrow: "For businesses",
+  title: "A pest-free business is a profitable one.",
+  lead: "Pests hit customer satisfaction directly. Left alone, the consequences stack up quickly:",
+  risks: ["Customers complain and tell their friends", "Environmental Health checks can find you out", "Profits can suffer", "The business could even close down"],
+  benefitsLead: "Our safe, effective treatments help your business to:",
+  benefits: ["Retain the goodwill of your customers", "Avoid pest infestation", "Avoid contamination", "Arrest the spread of diseases"],
+  promise: [
+    "Regular visits and treatments for all your pest control requirements",
+    "Back-up services so the problem does not recur",
+    "Simple precautions your staff can follow to keep the workplace pest-free",
+    "A 24-hour response for commercial and domestic infestations",
+  ],
+  sectors: ["Healthcare", "Hospitality", "Food & restaurants", "Residential", "Corporate & offices", "Real estate"],
+};
+
+export const CLIENTS = [
+  "Aster Clinics", "Access Clinics", "Jupiter Poly Clinics", "Mantra Ayurveda Center", "Dr. Shyam's Ayurveda Centers", "Pathemari Restaurant",
+  "Shezan Al Madeena Catering", "Paramount Restaurants", "Pak Darbar Restaurants", "Shahi Mugal Restaurants", "Malabar Paradise Restaurant",
+  "Jabal Arafa Cafeteria & Restaurant", "Noor Al Mamzar Restaurant", "Al Mur Real Estate Properties",
 ];
 
 export const DUBAI_AREAS = [
@@ -103,6 +127,10 @@ export const FAQ = [
   { q: "Do you offer emergency or 24/7 service?", a: "Yes. Call or WhatsApp us any time and we will get a technician to you as quickly as possible." },
   { q: "Will I need more than one visit?", a: "Light infestations can clear in one visit. Heavier ones — bed bugs and termites especially — often need a follow-up to make sure the problem is fully gone." },
   { q: "Is the treatment safe for family and pets?", a: "We use approved products, apply them precisely, and give you simple precautions to follow so your home is safe to re-enter." },
+  { q: "Is the survey and quotation really free?", a: "Yes. Call, WhatsApp or email us for a free survey and quotation — there is no obligation." },
+  { q: "Are the products you use approved?", a: "Yes. All pesticides we use are approved by Dubai Municipality and the Ministry of Environment and Water, and our work follows the Dubai Municipality Public Health Pest Control Section requirements." },
+  { q: "Do you offer service contracts?", a: "We offer monthly, bi-monthly and quarterly service intervals, with annual and short-term contracts based on your needs, plus free call-back services throughout the year." },
+  { q: "Do you work on Fridays?", a: "Yes — we are open for bookings and service on Fridays, and our 24/7 assistance is available throughout the week." },
   { q: "Which areas do you cover?", a: "We serve homes and businesses across Dubai and Sharjah — apartments, villas, offices, restaurants, hotels, warehouses and more." },
 ];
 

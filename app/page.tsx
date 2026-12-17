@@ -6,7 +6,7 @@ import SmoothScroll from "@/components/SmoothScroll";
 import Preloader from "@/components/Preloader";
 import Cursor from "@/components/Cursor";
 import Motion from "@/components/Motion";
-import { Areas, Cleaning, Contact, Faq, FloatingActions, Footer, Services, Why } from "@/components/Sections";
+import { Areas, Business, Cleaning, Contact, Faq, FloatingActions, Footer, Services, Why } from "@/components/Sections";
 import { BRAND, MARQUEE } from "@/lib/content";
 
 const jsonLd = {
@@ -35,6 +35,7 @@ export default function Home() {
         <Services />
         <Cleaning />
         <Why />
+        <Business />
         <Areas />
         <Faq />
         <Contact />

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { BRAND, DUBAI_AREAS, FAQ, SERVICES, SHARJAH_AREAS, STATS, WHY, waLink } from "@/lib/content";
+import { BRAND, BUSINESS, CLIENTS, DUBAI_AREAS, FAQ, SERVICES, SHARJAH_AREAS, STATS, WHY, waLink } from "@/lib/content";
 import { GlobeIcon, LeafIcon, MailIcon, PhoneIcon, PinIcon, WhatsAppIcon } from "./Icons";
 import Marquee from "./Marquee";
 import QuoteForm from "./QuoteForm";
@@ -85,6 +85,45 @@ export function Why() {
           ))}
         </div>
       </div>
+    </section>
+  );
+}
+
+export function Business() {
+  const B = BUSINESS;
+  return (
+    <section id="business" className="sec biz">
+      <div className="wrap">
+        <div className="sec-head">
+          <p className="eyebrow dark" data-reveal>{B.eyebrow}</p>
+          <h2 className="h2" data-reveal>
+            A pest-free business is <em>a profitable one.</em>
+          </h2>
+          <p className="lead" data-reveal>{B.lead}</p>
+        </div>
+        <div className="biz-grid">
+          <article className="biz-card risk" data-reveal>
+            <h3>Why risk it?</h3>
+            <ul>{B.risks.map((r) => <li key={r}>{r}</li>)}</ul>
+          </article>
+          <article className="biz-card good" data-reveal>
+            <h3>{B.benefitsLead}</h3>
+            <ul>{B.benefits.map((r) => <li key={r}>{r}</li>)}</ul>
+          </article>
+          <article className="biz-card promise" data-reveal>
+            <h3>What you get</h3>
+            <ul>{B.promise.map((r) => <li key={r}>{r}</li>)}</ul>
+            <a className="btn btn-green" href={waLink("Hello Evergreen, I'd like a free survey and quotation.")} target="_blank" rel="noopener">
+              Get a free survey &amp; quote
+            </a>
+          </article>
+        </div>
+        <ul className="chips sectors" aria-label="Sectors we serve">
+          {B.sectors.map((s) => <li key={s}><span>{s}</span></li>)}
+        </ul>
+      </div>
+      <p className="eyebrow dark trusted" data-reveal>Trusted by clinics, restaurants &amp; property firms</p>
+      <Marquee items={CLIENTS} className="clients-m" />
     </section>
   );
 }

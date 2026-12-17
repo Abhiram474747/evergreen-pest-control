@@ -598,3 +598,33 @@ html[data-theme="dark"] .hero-shade { background: linear-gradient(90deg, rgba(6,
 /* soft halo keeps the headline readable over the moving footage */
 .hero-title, .hero-sub, .hero-ar, .hero .eyebrow { text-shadow: 0 0 22px rgba(244, 255, 248, 0.85), 0 0 4px rgba(244, 255, 248, 0.6); }
 html[data-theme="dark"] .hero-title, html[data-theme="dark"] .hero-sub, html[data-theme="dark"] .hero-ar, html[data-theme="dark"] .hero .eyebrow { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); }
+
+/* ───────── business / trust section ───────── */
+.biz { background: #fff; overflow: hidden; }
+.biz-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.biz-card { padding: 34px; border-radius: var(--radius); background: var(--g-50); border: 1px solid rgba(6, 33, 15, 0.08); display: flex; flex-direction: column; gap: 18px; }
+.biz-card h3 { font-family: var(--font-display); font-size: clamp(1.3rem, 1.8vw, 1.7rem); letter-spacing: -0.02em; line-height: 1.15; }
+.biz-card ul { display: grid; gap: 12px; margin-bottom: auto; }
+.biz-card li { position: relative; padding-left: 32px; color: var(--ink); font-weight: 500; }
+.biz-card li::before { content: ""; position: absolute; left: 0; top: 0.2em; width: 20px; height: 20px; border-radius: 50%; background: var(--g-500); }
+.biz-card.risk { background: #fff4f1; border-color: rgba(200, 70, 40, 0.18); }
+.biz-card.risk li::before { background: #e8553a; }
+.biz-card.risk li::after, .biz-card.good li::after { content: ""; position: absolute; left: 6px; top: calc(0.2em + 5px); width: 8px; height: 4px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.biz-card.risk li::after { border: 0; width: 8px; height: 2px; top: calc(0.2em + 9px); background: #fff; transform: none; }
+.biz-card.good { background: linear-gradient(150deg, var(--g-300), var(--g-100)); }
+.biz-card.promise { background: var(--g-900); color: #fff; }
+.biz-card.promise h3, .biz-card.promise li { color: #fff; }
+.biz-card.promise .btn { align-self: flex-start; }
+.sectors { margin-top: 36px; }
+.sectors span { display: inline-block; padding: 10px 18px; border-radius: 999px; border: 1.5px solid rgba(6, 33, 15, 0.16); font-weight: 600; font-size: 0.95rem; }
+.trusted { justify-content: center; margin: clamp(48px, 6vw, 80px) auto 18px; }
+.clients-m { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 2.6vw, 2.2rem); letter-spacing: -0.02em; color: var(--muted); padding: 10px 0; }
+.clients-m .marquee-track { animation-duration: 60s; }
+.clients-m .star { color: var(--g-500); }
+@media (max-width: 900px) { .biz-grid { grid-template-columns: 1fr; } .biz-card { padding: 26px; } }
+html[data-theme="dark"] .biz { background: #050f09; }
+html[data-theme="dark"] .biz-card { background: #0c2216; border-color: rgba(111, 231, 163, 0.12); }
+html[data-theme="dark"] .biz-card.risk { background: #2a1511; border-color: rgba(232, 85, 58, 0.3); }
+html[data-theme="dark"] .biz-card.good { background: linear-gradient(150deg, #1b6a43, #134a2e); }
+html[data-theme="dark"] .biz-card.promise { background: #0a3b22; }
+html[data-theme="dark"] .sectors span { border-color: rgba(231, 248, 238, 0.18); }
